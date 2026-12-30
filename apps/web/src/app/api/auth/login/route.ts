@@ -3,11 +3,15 @@ import { compare } from "bcryptjs";
 import { z } from "zod";
 import { database } from "@/lib/db";
 import { createSession } from "@/lib/session";
+import { rejectCrossOriginMutation } from "@/lib/request-security";
 import { errorResponse } from "@/lib/http";
 
 export const runtime = "nodejs";
 const schema = z.object({email:z.string().trim().email().max(254).transform(value=>value.toLowerCase()),password:z.string().min(1).max(128)});
 export async function POST(request:Request) {
+  const originError = rejectCrossOriginMutation(request);
+  if (originError) return originError;
+
   let input:z.infer<typeof schema>;
   try { const parsed=schema.safeParse(await request.json()); if(!parsed.success)return errorResponse("Invalid email or password."); input=parsed.data; }
   catch { return errorResponse("Invalid request body."); }
