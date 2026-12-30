@@ -24,13 +24,15 @@ export async function GET(request: Request, context: Context) {
     return errorResponse("Unable to authorize realtime connection.", 503);
   }
 
-  let listener: PoolClient;
+  let listener: PoolClient | undefined;
   try {
     listener = await pool.connect();
     await listener.query("LISTEN spacegram_messages");
   } catch {
+    listener?.release();
     return errorResponse("Realtime service is unavailable.", 503);
   }
+  if (!listener) return errorResponse("Realtime service is unavailable.", 503);
 
   const encoder = new TextEncoder();
   let controller: ReadableStreamDefaultController<Uint8Array> | undefined;
