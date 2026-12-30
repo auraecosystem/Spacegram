@@ -1,22 +1,42 @@
 # Spacegram Security and Privacy
 
-## Security posture
+## Current implementation
 
-This repository currently contains a frontend prototype. It does not implement authentication, server-side authorization, persistent messaging, cryptographic messaging, media upload security or federation validation.
+The web application now includes:
+
+- Password hashing with bcryptjs (cost factor 12) and a minimum 12-character password.
+- Signed JWT browser sessions in HttpOnly, SameSite=Lax cookies; Secure is enabled in production.
+- Server-side workspace membership checks for channel and message access.
+- Role checks for channel creation.
+- Same-origin / Fetch Metadata checks on state-changing browser routes.
+- Baseline response headers: MIME sniffing protection, clickjacking protection, referrer policy and scoped media permissions.
+- Environment-based database and session secrets; secrets must not be committed.
+
+These controls are a foundation, not a production security certification.
+
+## Known gaps and release blockers
+
+- Authentication endpoints do not yet have distributed rate limiting, credential-stuffing protection or account lockout controls.
+- Email verification, password recovery, MFA, session inventory and server-side session revocation are not implemented.
+- There is no independent security audit, penetration test or automated authorization test suite yet.
+- Database TLS, backups, retention, monitoring and operational access controls must be configured by the deployment operator.
+- Realtime transport, media upload, voice/video, federation and third-party integrations are not implemented.
+- The current session is a signed bearer token; logout clears the browser cookie but does not revoke a copied token before expiry.
+- Same-origin checks are defense-in-depth, not a substitute for authentication, authorization or rate limiting.
+- Any in-process rate limiter would be insufficient for multi-instance deployments; use a shared store such as Redis or a database-backed limiter.
 
 ## Required controls before production
 
 ### Identity and sessions
-- Store passwords only using a modern password hashing function such as Argon2id.
-- Use secure, HttpOnly, SameSite cookies for browser sessions.
+- Consider Argon2id for password hashing after evaluating deployment support and migration strategy.
+- Add email verification, secure account recovery, MFA and session revocation.
 - Rotate session identifiers after authentication and privilege changes.
-- Support session revocation and device review.
-- Protect account recovery against takeover.
+- Add login throttling, credential-stuffing detection and abuse monitoring.
 
 ### Authorization
 - Enforce membership and role checks on every server-side read and write.
 - Deny by default.
-- Test cross-space and cross-conversation access isolation.
+- Test cross-workspace and cross-channel access isolation.
 - Never trust client-provided role or ownership claims.
 
 ### Messaging and encryption
@@ -35,7 +55,7 @@ This repository currently contains a frontend prototype. It does not implement a
 - Strip sensitive metadata where appropriate.
 
 ### Abuse prevention
-- Rate-limit login, message, invite, upload and federation endpoints.
+- Rate-limit login, message, invite and future upload/federation endpoints using shared infrastructure.
 - Provide block, mute, report and moderation tools.
 - Maintain auditable moderator actions.
 - Apply spam and automated abuse detection with appeal paths.
