@@ -13,25 +13,23 @@ Next.js App Router application. Requires Node.js 20.9 or later and PostgreSQL 14
 
 Open http://localhost:3000.
 
-## Backend API
+## Included
 
-- `GET /api/health` — database readiness check.
-- `POST /api/auth/register` — create an account, personal workspace and general channel.
-- `POST /api/auth/login` — authenticate and issue an HttpOnly session cookie.
-- `POST /api/auth/logout` — clear the session cookie.
-- `GET /api/auth/me` — current session identity.
-- `GET /api/workspaces` — workspaces belonging to the current user.
-- `GET /api/channels?workspaceId={uuid}` — list channels for a workspace membership.
-- `POST /api/channels` — create a channel (workspace owner/admin only).
-- `GET /api/channels/{channelId}/messages` — read a channel timeline.
-- `POST /api/channels/{channelId}/messages` — persist a message.
+- Account registration and sign-in UI backed by the auth API.
+- HttpOnly signed session cookie; bcrypt password hashing.
+- Personal workspace and general channel created at registration.
+- Workspace/channel navigation and server-backed channel creation.
+- PostgreSQL-backed message reads and writes with client idempotency IDs.
+- Server-side membership checks and parameterized SQL.
 
-Registration requires an email, display name and password of 12–128 characters. Passwords are bcrypt-hashed. Sessions are signed JWTs in HttpOnly, SameSite=Lax cookies. Set HTTPS in production; the cookie is Secure automatically when NODE_ENV=production.
+## API
 
-## Database migrations
+- `GET /api/health`
+- `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`
+- `GET /api/workspaces`
+- `GET/POST /api/channels`
+- `GET/POST /api/channels/{channelId}/messages`
 
-The initial schema is in `db/migrations/001_initial_schema.sql`. Back up the database before applying migrations in a deployed environment. Migrations should be run once by an operator, not on application startup.
+## Remaining production work
 
-## Current limitations
-
-The UI remains a local demo and is not yet wired to these authenticated APIs. Realtime delivery, presence, media, invitations, recovery flows, email verification, password reset, session revocation storage, rate limiting, moderation, E2EE and federation are not implemented. This backend is an initial development foundation, not a production security certification. Add rate limiting and abuse controls at the edge before exposing registration/login publicly.
+Realtime delivery/presence, media, invites, email verification, password recovery, session revocation, rate limiting, CSRF/origin protection, security headers, moderation, tests and operational monitoring are not yet implemented. The app is a development foundation, not a production security certification. Add edge rate limits and abuse protection before exposing auth endpoints publicly.
