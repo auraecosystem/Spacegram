@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { SignJWT, jwtVerify } from "jose";
+import { database } from "@/lib/db";
 
 const cookieName = "spacegram_session";
 const ttlSeconds = 60 * 60 * 24 * 7;
@@ -32,11 +33,24 @@ export async function currentUser(): Promise<SessionUser | null> {
   const jar = await cookies();
   const token = jar.get(cookieName)?.value;
   if (!token) return null;
+
+  let subject: string;
   try {
     const { payload } = await jwtVerify(token, secret());
-    if (!payload.sub || typeof payload.email !== "string" || typeof payload.displayName !== "string") return null;
-    return { id: payload.sub, email: payload.email, displayName: payload.displayName };
-  } catch { return null; }
+    if (!payload.sub) return null;
+    subject = payload.sub;
+  } catch {
+    return null;
+  }
+
+  // Recheck account status on each authenticated request so suspended/deleted
+  // accounts cannot keep using a still-valid stateless token.
+  const result = await database().query<{id:string;email:string;display_name:string}>(
+    "SELECT id,email,display_name FROM users WHERE id=$1 AND status='active'",
+    [subject]
+  );
+  const user = result.rows[0];
+  return user ? { id:user.id, email:user.email, displayName:user.display_name } : null;
 }
 
 export async function destroySession() {
