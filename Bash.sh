@@ -1,3 +1,11 @@
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 \
+  -f db/migrations/001_initial_schema.sql
+
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 \
+  -f db/migrations/002_channel_scoped_message_idempotency.sql
+
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 \
+  -f db/migrations/003_transactional_message_notifications.sql
 git clone https://github.com/tdlib/td.git
 cd td
 git clone https://github.com/Microsoft/vcpkg.git
