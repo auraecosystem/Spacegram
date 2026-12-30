@@ -1,3 +1,4 @@
+import type { PoolClient } from "pg";
 import { currentUser } from "@/lib/session";
 import { database } from "@/lib/db";
 import { errorResponse } from "@/lib/http";
@@ -20,17 +21,19 @@ export async function GET(request: Request, context: Context) {
   );
   if (!access.rowCount) return errorResponse("Channel not found or access denied.", 404);
 
-  let client;
+  let connectedClient: PoolClient | undefined;
   try {
-    client = await pool.connect();
-    await client.query("LISTEN spacegram_messages");
+    connectedClient = await pool.connect();
+    await connectedClient.query("LISTEN spacegram_messages");
   } catch {
-    client?.release();
+    connectedClient?.release();
     return errorResponse("Realtime service is unavailable.", 503);
   }
+  if (!connectedClient) return errorResponse("Realtime service is unavailable.", 503);
+  const client = connectedClient;
 
   const encoder = new TextEncoder();
-  let controller: ReadableStreamDefaultController<Uint8Array>;
+  let controller: ReadableStreamDefaultController<Uint8Array> | undefined;
   let keepAlive: ReturnType<typeof setInterval> | undefined;
   let closed = false;
   const cleanup = () => {
