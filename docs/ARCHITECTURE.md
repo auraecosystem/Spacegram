@@ -36,7 +36,7 @@ Do not introduce distributed services before there is a measured operational nee
 
 ### Current implementation
 
-The initial channel messaging implementation persists each message in PostgreSQL. After persistence, the API publishes a lightweight PostgreSQL `NOTIFY` signal. Authenticated channel subscribers hold a `LISTEN` connection and receive the corresponding message over Server-Sent Events (SSE).
+The initial channel messaging implementation persists each message in PostgreSQL. A database trigger publishes a lightweight PostgreSQL `NOTIFY` signal in the same transaction as the insert; PostgreSQL delivers it after commit. Authenticated channel subscribers hold a `LISTEN` connection and receive the corresponding message over Server-Sent Events (SSE).
 
 ```mermaid
 sequenceDiagram
@@ -49,7 +49,7 @@ sequenceDiagram
   Sender->>API: POST message + idempotency key
   API->>DB: Check membership and persist
   DB-->>API: Message row
-  API->>DB: pg_notify(channel, message ID)
+  DB->>DB: AFTER INSERT trigger calls pg_notify
   DB-->>Stream: LISTEN notification
   Stream->>DB: Read authorized channel message
   DB-->>Stream: Message payload
