@@ -2,9 +2,10 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { currentUser } from "@/lib/session";
 import { database } from "@/lib/db";
+import { rejectCrossOriginMutation } from "@/lib/request-security";
 import { errorResponse } from "@/lib/http";
 export const runtime = "nodejs";
-const schema=z.object({workspaceId:z.string().uuid(),name:z.string().trim().min(2).max(60).regex(/^[\p{L}\p{N} _-]+$/u)});
+const schema=z.object({workspaceId:z.string().uuid(),name:z.string().trim().min(2).max(60).regex(/^[\\p{L}\\p{N} _-]+$/u)});
 export async function GET(request:Request) {
   const user=await currentUser(); if(!user)return errorResponse("Authentication required.",401);
   const workspaceId=new URL(request.url).searchParams.get("workspaceId");
@@ -17,11 +18,13 @@ export async function GET(request:Request) {
   } catch { return errorResponse("Unable to load channels.",500); }
 }
 export async function POST(request:Request) {
+  const originError = rejectCrossOriginMutation(request);
+  if (originError) return originError;
   const user=await currentUser(); if(!user)return errorResponse("Authentication required.",401);
   let input:z.infer<typeof schema>;
   try {const parsed=schema.safeParse(await request.json());if(!parsed.success)return errorResponse("Invalid channel details.");input=parsed.data;}
   catch{return errorResponse("Invalid request body.");}
-  const slug=input.name.toLowerCase().trim().replace(/\s+/g,"-");
+  const slug=input.name.toLowerCase().trim().replace(/\\s+/g,"-");
   try {
     const result=await database().query(
       "INSERT INTO channels (workspace_id,name,slug,created_by) SELECT $1,$2,$3,$4 WHERE EXISTS (SELECT 1 FROM workspace_members WHERE workspace_id=$1 AND user_id=$4 AND role IN ('owner','admin')) RETURNING id,name,slug,created_at",
