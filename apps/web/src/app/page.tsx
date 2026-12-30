@@ -61,6 +61,7 @@ export default function Home() {
   useEffect(() => {
     if (!channelId || !user) { setMessages([]); return; }
     let cancelled = false;
+    setMessages([]);
     setLoading(true);
     setRealtimeStatus("connecting");
     api<{ messages: Message[] }>(`/api/channels/${channelId}/messages?limit=60`)
