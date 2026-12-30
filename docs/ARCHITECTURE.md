@@ -34,26 +34,36 @@ Do not introduce distributed services before there is a measured operational nee
 
 ## 4. Message lifecycle
 
+### Current implementation
+
+The initial channel messaging implementation persists each message in PostgreSQL. After persistence, the API publishes a lightweight PostgreSQL `NOTIFY` signal. Authenticated channel subscribers hold a `LISTEN` connection and receive the corresponding message over Server-Sent Events (SSE).
+
 ```mermaid
 sequenceDiagram
-  participant C as Client
-  participant API as API
-  participant Auth as Authorization
+  participant Sender as Sender Client
+  participant API as Next.js API
   participant DB as PostgreSQL
-  participant RT as Realtime Gateway
-  participant Peer as Recipient
+  participant Stream as SSE Subscriber
+  participant Peer as Recipient Client
 
-  C->>API: Send message + idempotency key
-  API->>Auth: Check membership and send permission
-  Auth-->>API: Authorized
-  API->>DB: Persist message
-  DB-->>API: Message ID and sequence
-  API->>RT: Publish message-created event
-  RT-->>Peer: Deliver event
-  API-->>C: Acknowledge persisted message
+  Sender->>API: POST message + idempotency key
+  API->>DB: Check membership and persist
+  DB-->>API: Message row
+  API->>DB: pg_notify(channel, message ID)
+  DB-->>Stream: LISTEN notification
+  Stream->>DB: Read authorized channel message
+  DB-->>Stream: Message payload
+  Stream-->>Peer: SSE message event
+  API-->>Sender: Persisted message acknowledgement
 ```
 
-Persist before acknowledging success. Use idempotency keys to prevent duplicate sends during retries. Realtime delivery is at-least-once; clients must deduplicate by message ID.
+The current event signal is best-effort and not a durable queue. On reconnect, clients must refresh message history. The SSE endpoint holds one PostgreSQL connection per subscriber and therefore requires a persistent Node.js runtime and connection-capacity planning.
+
+### Target architecture
+
+A future realtime gateway may use WebSockets for bidirectional events such as typing, presence, read receipts and live collaboration. A durable event log or broker should support replay, consumer recovery and fan-out at larger scale.
+
+Persist before acknowledging success. Use idempotency keys to prevent duplicate sends during retries. Clients deduplicate by message ID.
 
 ## 5. Data model outline
 
