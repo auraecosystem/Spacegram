@@ -38,6 +38,7 @@ export default function Home() {
   const [saved, setSaved] = useState<string[]>([]);
   const [showMembers, setShowMembers] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [realtimeStatus, setRealtimeStatus] = useState<"connecting" | "connected" | "reconnecting">("connecting");
 
   const loadWorkspace = useCallback(async () => {
     const data = await api<{ workspaces: Workspace[] }>("/api/workspaces");
@@ -61,11 +62,30 @@ export default function Home() {
     if (!channelId || !user) { setMessages([]); return; }
     let cancelled = false;
     setLoading(true);
+    setRealtimeStatus("connecting");
     api<{ messages: Message[] }>(`/api/channels/${channelId}/messages?limit=60`)
-      .then(data => { if (!cancelled) setMessages(data.messages); })
+      .then(data => {
+        if (!cancelled) setMessages(current => {
+          const merged = new Map(current.map(message => [message.id, message]));
+          data.messages.forEach(message => merged.set(message.id, message));
+          return [...merged.values()].sort((a,b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+        });
+      })
       .catch(reason => { if (!cancelled) setError(reason instanceof Error ? reason.message : "Could not load messages."); })
       .finally(() => { if (!cancelled) setLoading(false); });
-    return () => { cancelled = true; };
+
+    const events = new EventSource(`/api/channels/${channelId}/events`);
+    events.addEventListener("ready", () => { if (!cancelled) setRealtimeStatus("connected"); });
+    events.addEventListener("message", event => {
+      try {
+        const message = JSON.parse((event as MessageEvent<string>).data) as Message;
+        if (!cancelled) setMessages(items => items.some(item => item.id === message.id)
+          ? items
+          : [...items, message].sort((a,b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()));
+      } catch { /* Ignore malformed event payloads. */ }
+    });
+    events.onerror = () => { if (!cancelled) setRealtimeStatus("reconnecting"); };
+    return () => { cancelled = true; events.close(); };
   }, [channelId, user]);
 
   async function submitAuth(event: FormEvent<HTMLFormElement>) {
@@ -150,7 +170,7 @@ export default function Home() {
         {error && <div className="inline-error">{error}<button onClick={()=>setError("")}>Dismiss</button></div>}
         <div className="feed">{loading ? <div className="empty">Loading messages…</div> : messages.map(message=><article className="message" key={message.id}><span className="avatar">{message.author_name.split(" ").map(part=>part[0]).join("").slice(0,2).toUpperCase()}</span><div className="message-body"><div className="meta"><b>{message.author_name}</b><time>{new Date(message.created_at).toLocaleString()}</time></div><p>{message.body}</p><button className={saved.includes(message.id)?"save saved":"save"} onClick={()=>setSaved(items=>items.includes(message.id)?items.filter(id=>id!==message.id):[...items,message.id])}><Bookmark size={14}/>{saved.includes(message.id)?"Saved":"Save"}</button></div></article>)}</div>
         <form className="composer" onSubmit={sendMessage}><input aria-label="Write a message" value={draft} onChange={event=>setDraft(event.target.value)} placeholder={activeChannel ? "Message #"+activeChannel.name : "Select a channel"} disabled={!activeChannel}/><button type="submit" disabled={!draft.trim()||!activeChannel} aria-label="Send message"><Send size={17}/></button></form>
-        <div className="hint">Messages are saved to your workspace · Realtime delivery is not yet enabled</div>
+        <div className="hint">Messages are saved to your workspace · Realtime: {realtimeStatus}</div>
       </section>
       {showMembers && <aside className="members"><b>WORKSPACE</b><div className="member"><span className="avatar">{user.displayName.split(" ").map(part=>part[0]).join("").slice(0,2).toUpperCase()}</span><div><b>{user.displayName}</b><small>You · {workspaces[0]?.role ?? "member"}</small></div></div><p>Member directory and live presence are coming with the community and realtime services.</p></aside>}
       </div>
