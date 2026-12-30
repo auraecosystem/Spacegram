@@ -9,4 +9,11 @@
 /openssl-OpenSSL_*/
 /tdweb/dist/
 /tdweb/node_modules/
-/tdweb/src/prebuilt/
+
+# Spacegram web application
+apps/web/node_modules/
+apps/web/.next/
+apps/web/out/
+apps/web/.env.local
+apps/web/.env.*.local
+apps/web/coverage/
