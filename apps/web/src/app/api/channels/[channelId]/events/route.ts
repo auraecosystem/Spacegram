@@ -1,4 +1,4 @@
-import type { PoolClient } from "pg";
+import type { PoolClient, Notification } from "pg";
 import { currentUser } from "@/lib/session";
 import { database } from "@/lib/db";
 import { errorResponse } from "@/lib/http";
@@ -6,7 +6,6 @@ import { errorResponse } from "@/lib/http";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 type Context = { params: Promise<{ channelId: string }> };
-
 type NotificationPayload = { channelId?: string; messageId?: string };
 
 export async function GET(request: Request, context: Context) {
@@ -15,37 +14,30 @@ export async function GET(request: Request, context: Context) {
 
   const { channelId } = await context.params;
   const pool = database();
-  const access = await pool.query(
-    "SELECT 1 FROM channels c JOIN workspace_members wm ON wm.workspace_id=c.workspace_id WHERE c.id=$1 AND wm.user_id=$2 AND c.archived_at IS NULL",
-    [channelId, user.id]
-  );
-  if (!access.rowCount) return errorResponse("Channel not found or access denied.", 404);
-
-  let connectedClient: PoolClient | undefined;
   try {
-    connectedClient = await pool.connect();
-    await connectedClient.query("LISTEN spacegram_messages");
+    const access = await pool.query(
+      "SELECT 1 FROM channels c JOIN workspace_members wm ON wm.workspace_id=c.workspace_id WHERE c.id=$1 AND wm.user_id=$2 AND c.archived_at IS NULL",
+      [channelId, user.id]
+    );
+    if (!access.rowCount) return errorResponse("Channel not found or access denied.", 404);
   } catch {
-    connectedClient?.release();
+    return errorResponse("Unable to authorize realtime connection.", 503);
+  }
+
+  let listener: PoolClient;
+  try {
+    listener = await pool.connect();
+    await listener.query("LISTEN spacegram_messages");
+  } catch {
     return errorResponse("Realtime service is unavailable.", 503);
   }
-  if (!connectedClient) return errorResponse("Realtime service is unavailable.", 503);
-  const client = connectedClient;
 
   const encoder = new TextEncoder();
   let controller: ReadableStreamDefaultController<Uint8Array> | undefined;
   let keepAlive: ReturnType<typeof setInterval> | undefined;
   let closed = false;
-  const cleanup = () => {
-    if (closed) return;
-    closed = true;
-    if (keepAlive) clearInterval(keepAlive);
-    client.removeListener("notification", onNotification);
-    request.signal.removeEventListener("abort", cleanup);
-    void client.query("UNLISTEN spacegram_messages").catch(() => undefined).finally(() => client.release());
-  };
 
-  const onNotification = async (notification: { payload?: string }) => {
+  const onNotification = async (notification: Notification) => {
     if (!notification.payload || closed) return;
     try {
       const payload = JSON.parse(notification.payload) as NotificationPayload;
@@ -55,19 +47,30 @@ export async function GET(request: Request, context: Context) {
         [payload.messageId, channelId]
       );
       if (!result.rowCount || closed) return;
-      controller.enqueue(encoder.encode(`event: message\ndata: ${JSON.stringify(result.rows[0])}\n\n`));
+      controller?.enqueue(encoder.encode(`event: message\ndata: ${JSON.stringify(result.rows[0])}\n\n`));
     } catch {
-      // Ignore malformed notifications and transient read failures; the stream remains open.
+      // Ignore malformed notifications and transient read failures.
     }
+  };
+
+  const cleanup = () => {
+    if (closed) return;
+    closed = true;
+    if (keepAlive) clearInterval(keepAlive);
+    listener.removeListener("notification", onNotification);
+    request.signal.removeEventListener("abort", cleanup);
+    void listener.query("UNLISTEN spacegram_messages")
+      .catch(() => undefined)
+      .finally(() => listener.release());
   };
 
   const stream = new ReadableStream<Uint8Array>({
     start(streamController) {
       controller = streamController;
-      client.on("notification", onNotification);
+      listener.on("notification", onNotification);
       keepAlive = setInterval(() => {
         if (!closed) {
-          try { controller.enqueue(encoder.encode(": keepalive\n\n")); }
+          try { controller?.enqueue(encoder.encode(": keepalive\n\n")); }
           catch { cleanup(); }
         }
       }, 25000);
