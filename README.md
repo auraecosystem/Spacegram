@@ -2,46 +2,103 @@
 
 **One universe. Every conversation.**
 
-Spacegram is an experimental communication platform combining private messaging, community spaces and open social conversations. It brings Telegram-inspired messaging, Discord-inspired communities and Mastodon-inspired public social networking into one coherent product with its own identity.
+Spacegram is a web-native communication platform bringing together direct messaging, community spaces, public social conversations and extensible real-time tools.
+
+It takes product inspiration from Telegram, Discord and Mastodon without treating any of them as a template to clone.
+
+> **Current status:** UI foundation / interactive frontend prototype. The current implementation uses local client state and sample data. It is not yet a production messaging service.
 
 ## Product pillars
 
-- **Messaging:** direct and group conversations, channels, threads, reactions and media.
+- **Messaging:** direct conversations, group chats, channels, threads, reactions and media.
 - **Communities:** spaces, rooms, roles, permissions, moderation and events.
-- **Open social:** profiles, follows, public timelines, hashtags and a future federation layer.
+- **Open social:** profiles, public timelines, discovery, follows and federation.
 - **Intelligence:** optional AI assistance, translation, summaries, bots and automation.
 - **Interoperability:** documented APIs, webhooks, SDKs and open protocols.
 
-## Repository structure
+## Current implementation
 
-    Spacegram/
-    ├── apps/web/       # Next.js web application
-    ├── docs/           # Existing product and build documentation
-    ├── helpers/        # Existing browser worker support
-    ├── src/            # Existing TDLib browser client source
-    ├── td/             # Existing TDLib API/web sources
-    └── CMakeLists.txt  # Existing native example build
+The initial web shell includes:
+- Responsive dark interface and workspace navigation.
+- Channel and direct-message navigation.
+- Search filtering for visible rooms.
+- Local message composer with Enter-to-send.
+- Message reactions, reply drafting and save/link demo actions.
+- Member sidebar and quick-tool entry points.
+- Toast feedback for prototype-only features.
 
-## Run the web application
+The sample messages, member list and workspace are illustrative. No account, server, database, encryption, or external integration is connected.
 
-    cd apps/web
-    npm install
-    npm run dev
+## Technology
 
-Open http://localhost:3000.
+- Next.js App Router
+- React 19
+- TypeScript
+- CSS
+- Lucide icons
 
-The web client currently supports responsive channel navigation, local message composition, local channel creation, saved messages and browser-local persistence. It is an offline-first prototype. It does not yet provide shared accounts, server persistence, real-time delivery, media uploads, end-to-end encryption or federation.
+## Run locally
 
-## Existing TDLib foundation
+Requires Node.js 20.9 or later.
 
-The repository's TDLib-related C++ and browser-worker sources are preserved. The Next.js application is isolated under apps/web to avoid disrupting those sources. A supported WebAssembly build and a reviewed adapter are required before the web client can use TDLib. Existing TDLib source files alone do not establish a working Telegram network connection.
+```bash
+npm install
+cp .env.example .env.local
+npm run dev
+```
 
-## Architecture and security
+Open [http://localhost:3000](http://localhost:3000).
 
-See docs/Build.md for the existing product brief. The web workspace includes architecture, roadmap and security notes under apps/web/docs/.
+## Project structure
 
-Privacy boundaries must be explicit. Never claim end-to-end encryption, decentralization, federation or production security until the corresponding implementation is complete and independently reviewed.
+```text
+src/
+└── app/
+    ├── globals.css
+    ├── layout.tsx
+    └── page.tsx
+docs/
+├── ARCHITECTURE.md
+├── ROADMAP.md
+└── SECURITY.md
+```
 
-## Status
+## Architecture direction
 
-Experimental. The web application is a local prototype, not a production hosted messaging service.
+Start with a modular backend and extract services only when scale or operational isolation requires it.
+
+```mermaid
+flowchart TB
+  WEB[Web / PWA Client] --> EDGE[API Gateway]
+  EDGE --> ID[Identity and Sessions]
+  EDGE --> MSG[Messaging Module]
+  EDGE --> COM[Community Module]
+  EDGE --> SOCIAL[Social and Federation Module]
+  EDGE --> MEDIA[Media Module]
+  MSG --> DB[(PostgreSQL)]
+  COM --> DB
+  SOCIAL --> DB
+  MSG --> RT[Realtime Gateway]
+  RT --> CACHE[(Redis Presence)]
+  MSG --> BUS[Event Bus]
+  BUS --> NOTIFY[Notifications]
+  MEDIA --> OBJ[(Object Storage)]
+  AI[Optional LMLM Adapter] --> EDGE
+```
+
+## Development principles
+
+1. Privacy and security are product requirements, not add-ons.
+2. Keep private, public and federated content boundaries explicit.
+3. Do not claim end-to-end encryption until key management, device identity, protocol choices and recovery have been implemented and audited.
+4. Use server-authoritative authorization for every protected resource.
+5. Design for accessibility, localization and low-bandwidth clients.
+6. Keep AI assistance opt-in and disclose when content is sent to an AI service.
+
+## Roadmap
+
+See [docs/ROADMAP.md](docs/ROADMAP.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/SECURITY.md](docs/SECURITY.md).
+
+## License
+
+No license has been selected yet. Do not assume the project is open-source licensed until a license file is added.
