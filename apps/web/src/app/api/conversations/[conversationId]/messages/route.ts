@@ -60,8 +60,10 @@ export async function POST(request: Request, context: Context) {
   }
 
   const { conversationId } = await context.params;
+  const client = await database().connect();
   try {
-    const result = await database().query(
+    await client.query("BEGIN");
+    const result = await client.query(
       \`INSERT INTO direct_messages (conversation_id,author_id,body,client_message_id)
        SELECT c.id,$2,$3,$4
        FROM conversations c
@@ -73,17 +75,24 @@ export async function POST(request: Request, context: Context) {
        RETURNING id,conversation_id,body,created_at,client_message_id\`,
       [conversationId, user.id, input.body, input.clientMessageId ?? null]
     );
-    if (!result.rowCount) return errorResponse("Conversation not found or access denied.", 404);
+    if (!result.rowCount) {
+      await client.query("ROLLBACK");
+      return errorResponse("Conversation not found or access denied.", 404);
+    }
 
     const message = result.rows[0];
-    await database().query(
+    await client.query(
       "UPDATE conversations SET updated_at=GREATEST(updated_at,$2) WHERE id=$1",
       [conversationId, message.created_at]
     );
+    await client.query("COMMIT");
     return NextResponse.json({
       message: { ...message, author_id: user.id, author_name: user.displayName }
     }, { status: 201 });
   } catch {
+    await client.query("ROLLBACK").catch(() => undefined);
     return errorResponse("Unable to send conversation message.", 500);
+  } finally {
+    client.release();
   }
 }
