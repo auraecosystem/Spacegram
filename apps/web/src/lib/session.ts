@@ -10,6 +10,11 @@ function secret() {
   return new TextEncoder().encode(value);
 }
 
+/** Fail before starting a database transaction if session configuration is invalid. */
+export function assertSessionConfig() {
+  secret();
+}
+
 export type SessionUser = { id: string; email: string; displayName: string };
 
 export async function createSession(user: SessionUser) {
