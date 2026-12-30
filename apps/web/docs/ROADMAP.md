@@ -2,20 +2,23 @@
 
 ## Foundation
 - [x] Responsive web workspace and channel navigation.
-- [x] Local message composition and browser-local persistence.
-- [x] Local channel creation and saved messages.
-- [x] Product and security documentation.
-- [x] CI workflow definition.
+- [x] Local prototype message composition and persistence.
+- [x] Initial PostgreSQL schema and migrations.
+- [x] Account registration, login, logout and signed HttpOnly sessions API.
+- [x] Workspace and channel APIs with membership checks.
+- [x] Persisted message API with client idempotency key.
+- [x] Architecture, security and setup documentation.
 
-## Identity and messaging
-- [ ] Secure accounts, sessions and device management.
-- [ ] PostgreSQL schema, migrations and server-side authorization.
-- [ ] Persisted conversations and messages.
-- [ ] WebSocket delivery, reconnect, deduplication and presence.
-- [ ] Media uploads and attachment processing.
+## Production messaging
+- [ ] Connect UI to authenticated APIs and remove demo-only identity.
+- [ ] Email verification, password reset and session revocation.
+- [ ] Rate limits, CSRF/origin checks, security headers and abuse protection.
+- [ ] WebSocket gateway, delivery receipts, typing and presence.
+- [ ] Message editing/deletion, reactions, threads and pagination cursors.
+- [ ] Media uploads and private object storage.
 
 ## Communities and social
-- [ ] Spaces, membership, roles and invitations.
+- [ ] Workspace invites, membership management and role administration.
 - [ ] Moderation, reporting and audit trail.
 - [ ] Profiles, follows, public posts and discovery.
 - [ ] ActivityPub compatibility and federation.
