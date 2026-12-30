@@ -36,7 +36,7 @@ Do not introduce distributed services before there is a measured operational nee
 
 ### Current implementation
 
-The initial channel messaging implementation persists each message in PostgreSQL. A database trigger publishes a lightweight PostgreSQL `NOTIFY` signal in the same transaction as the insert; PostgreSQL delivers it after commit. Authenticated channel subscribers hold a `LISTEN` connection and receive the corresponding message over Server-Sent Events (SSE).
+Channel and private-conversation messages are persisted in PostgreSQL. Database triggers publish lightweight PostgreSQL `NOTIFY` signals in the same transaction as inserts; PostgreSQL delivers them after commit. Authenticated subscribers hold a `LISTEN` connection and receive authorized message payloads over Server-Sent Events (SSE).
 
 ```mermaid
 sequenceDiagram
@@ -57,7 +57,7 @@ sequenceDiagram
   API-->>Sender: Persisted message acknowledgement
 ```
 
-The current event signal is best-effort and not a durable queue. On reconnect, clients must refresh message history. The SSE endpoint holds one PostgreSQL connection per subscriber and therefore requires a persistent Node.js runtime and connection-capacity planning.
+The current event signal is best-effort and not a durable queue. On reconnect, clients must refresh message history. The SSE endpoints hold one PostgreSQL connection per subscriber and therefore require a persistent Node.js runtime and connection-capacity planning. Channel and private conversations use separate message tables and membership relations, preventing workspace-channel authorization from being reused as private-chat authorization.
 
 ### Target architecture
 
@@ -65,7 +65,7 @@ A future realtime gateway may use WebSockets for bidirectional events such as ty
 
 Persist before acknowledging success. Use idempotency keys to prevent duplicate sends during retries. Clients deduplicate by message ID.
 
-## 5. Data model outline
+### Private conversation lifecycle\n\nDirect conversations are keyed by the sorted pair of participant UUIDs, so concurrent attempts to open the same one resolve to a single row. Group conversations have an explicit name and participant set. Every private-message read, write and event delivery checks membership server-side. Private messages have conversation-scoped idempotency keys and are notified through the same PostgreSQL event channel as workspace messages. The current API supports conversation creation/listing and message history/send; the frontend inbox, membership management, read receipts and durable replay remain future work.\n\n## 5. Data model outline
 
 - `users`: stable account identity and profile metadata.
 - `devices`: user-owned device registrations and revocation state.
