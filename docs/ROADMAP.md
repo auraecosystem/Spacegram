@@ -3,28 +3,33 @@
 ## Phase 0 — Product foundation
 - [x] Establish product direction and core pillars.
 - [x] Create responsive frontend shell.
-- [x] Add local message composition and navigation interactions.
-- [x] Document architecture and security principles.
-- [ ] Confirm product requirements and visual system.
-- [ ] Add automated lint, typecheck and component tests.
+- [x] Add architecture and security documentation.
+- [x] Add CI checks for typecheck, lint and production build.
 
 ## Phase 1 — Identity and persistence
-- [ ] Account registration, login and secure session lifecycle.
-- [ ] Device/session management and account recovery.
-- [ ] PostgreSQL schema and migrations.
-- [ ] Server-side authorization policies.
+- [x] Account registration and login.
+- [x] Signed HttpOnly browser session cookies.
+- [x] PostgreSQL schema and initial migrations.
+- [x] Workspace membership checks for channel and message access.
+- [ ] Email verification, account recovery and MFA.
+- [ ] Session inventory and revocation.
 - [ ] Profile settings and privacy controls.
+- [ ] Distributed rate limiting and auth abuse protection.
 
 ## Phase 2 — Messaging
-- [ ] Persisted direct and group conversations.
-- [ ] WebSocket delivery, reconnect and deduplication.
+- [x] Persist channel messages in PostgreSQL.
+- [x] Client message idempotency keys and duplicate suppression.
+- [x] Authenticated channel event stream using SSE and PostgreSQL LISTEN/NOTIFY.
+- [ ] Durable event log and replayable cursor-based reconnect.
+- [ ] WebSocket gateway for typing, presence and bidirectional events.
+- [ ] Direct and group conversations.
 - [ ] Message edits, deletion, reactions and threads.
-- [ ] Read receipts, typing and presence.
+- [ ] Read receipts and typing indicators.
 - [ ] Attachments, upload scanning and media processing.
 
 ## Phase 3 — Communities
 - [ ] Spaces, rooms and invitation flows.
-- [ ] Role-based access control.
+- [ ] Fine-grained role-based access control.
 - [ ] Moderation queues, reporting and audit trail.
 - [ ] Events, announcements and community discovery.
 
