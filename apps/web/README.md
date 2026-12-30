@@ -9,6 +9,7 @@ Next.js App Router application. Requires Node.js 20.9 or later and PostgreSQL 14
     # Set DATABASE_URL and generate SESSION_SECRET (openssl rand -base64 48)
     psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/001_initial_schema.sql
     psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/002_channel_scoped_message_idempotency.sql
+    psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/003_transactional_message_notifications.sql
     npm install
     npm run dev
 
