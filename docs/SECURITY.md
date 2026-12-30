@@ -6,11 +6,14 @@ The web application now includes:
 
 - Password hashing with bcryptjs (cost factor 12) and a minimum 12-character password.
 - Signed JWT browser sessions in HttpOnly, SameSite=Lax cookies; Secure is enabled in production.
+- Account status is rechecked against PostgreSQL on authenticated requests.
 - Server-side workspace membership checks for channel and message access.
 - Role checks for channel creation.
 - Same-origin / Fetch Metadata checks on state-changing browser routes.
 - Baseline response headers: MIME sniffing protection, clickjacking protection, referrer policy and scoped media permissions.
 - Environment-based database and session secrets; secrets must not be committed.
+- Authenticated channel SSE streams with membership rechecked for each delivered event; long-lived listeners use a separate PostgreSQL pool.
+- Automated unit tests for same-origin and cross-site mutation request checks.
 
 These controls are a foundation, not a production security certification.
 
@@ -18,10 +21,11 @@ These controls are a foundation, not a production security certification.
 
 - Authentication endpoints do not yet have distributed rate limiting, credential-stuffing protection or account lockout controls.
 - Email verification, password recovery, MFA, session inventory and server-side session revocation are not implemented.
-- There is no independent security audit, penetration test or automated authorization test suite yet.
+- There is no independent security audit, penetration test or comprehensive automated authorization test suite yet.
 - Database TLS, backups, retention, monitoring and operational access controls must be configured by the deployment operator.
-- Realtime transport, media upload, voice/video, federation and third-party integrations are not implemented.
-- The current session is a signed bearer token; logout clears the browser cookie but does not revoke a copied token before expiry.
+- SSE supports channel message delivery only; WebSocket features such as typing, presence and read receipts are not implemented.
+- Media upload, voice/video, federation and third-party integrations are not implemented.
+- The current session is a signed bearer token; logout clears the browser cookie but does not revoke a copied token before expiry. Account status checks do not provide per-device session revocation.
 - Same-origin checks are defense-in-depth, not a substitute for authentication, authorization or rate limiting.
 - Any in-process rate limiter would be insufficient for multi-instance deployments; use a shared store such as Redis or a database-backed limiter.
 
