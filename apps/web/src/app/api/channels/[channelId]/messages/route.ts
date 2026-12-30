@@ -33,14 +33,7 @@ export async function POST(request:Request,context:Context) {
       [channelId,user.id,input.body,input.clientMessageId??null]);
     if(!result.rowCount)return errorResponse("Channel not found or access denied.",404);
     const message=result.rows[0];
-    // Notifications are best-effort: a broker hiccup must not turn a persisted
-    // message into an apparent send failure for the author.
-    try {
-      await database().query("SELECT pg_notify($1,$2)", [
-        "spacegram_messages",
-        JSON.stringify({ channelId, messageId: message.id })
-      ]);
-    } catch { /* clients will receive the message on their next timeline refresh */ }
+    // Migration 003 emits the transactional PostgreSQL notification on INSERT.
     return NextResponse.json({message:{...message,author_id:user.id,author_name:user.displayName}},{status:201});
   } catch {return errorResponse("Unable to send message.",500);}
 }
