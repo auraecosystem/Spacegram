@@ -75,7 +75,21 @@ export default function Home() {
       .finally(() => { if (!cancelled) setLoading(false); });
 
     const events = new EventSource(`/api/channels/${channelId}/events`);
-    events.addEventListener("ready", () => { if (!cancelled) setRealtimeStatus("connected"); });
+    events.addEventListener("ready", () => {
+      if (cancelled) return;
+      setRealtimeStatus("connected");
+      // PostgreSQL NOTIFY is transient. Refresh the persisted timeline on every
+      // (re)connection so messages sent during a disconnect are not lost.
+      api<{ messages: Message[] }>(`/api/channels/${channelId}/messages?limit=60`)
+        .then(data => {
+          if (!cancelled) setMessages(current => {
+            const merged = new Map(current.map(message => [message.id, message]));
+            data.messages.forEach(message => merged.set(message.id, message));
+            return [...merged.values()].sort((a,b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+          });
+        })
+        .catch(() => { /* Keep the live stream open; the next reconnect retries history sync. */ });
+    });
     events.addEventListener("message", event => {
       try {
         const message = JSON.parse((event as MessageEvent<string>).data) as Message;
