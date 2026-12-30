@@ -29,7 +29,7 @@ export async function POST(request:Request,context:Context) {
   const {channelId}=await context.params;
   try {
     const result=await database().query(
-      "INSERT INTO messages (workspace_id,channel_id,author_id,body,client_message_id) SELECT c.workspace_id,c.id,$2,$3,$4 FROM channels c JOIN workspace_members wm ON wm.workspace_id=c.workspace_id AND wm.user_id=$2 WHERE c.id=$1 AND c.archived_at IS NULL ON CONFLICT (author_id,client_message_id) DO UPDATE SET client_message_id=EXCLUDED.client_message_id RETURNING id,body,created_at,client_message_id",
+      "INSERT INTO messages (workspace_id,channel_id,author_id,body,client_message_id) SELECT c.workspace_id,c.id,$2,$3,$4 FROM channels c JOIN workspace_members wm ON wm.workspace_id=c.workspace_id AND wm.user_id=$2 WHERE c.id=$1 AND c.archived_at IS NULL ON CONFLICT (author_id,channel_id,client_message_id) DO UPDATE SET client_message_id=EXCLUDED.client_message_id RETURNING id,body,created_at,client_message_id",
       [channelId,user.id,input.body,input.clientMessageId??null]);
     if(!result.rowCount)return errorResponse("Channel not found or access denied.",404);
     const message=result.rows[0];
