@@ -116,7 +116,9 @@ export default function Home() {
       const result = await api<{ message: Message }>(`/api/channels/${channelId}/messages`, {
         method: "POST", body: JSON.stringify({ body, clientMessageId: crypto.randomUUID() })
       });
-      setMessages(items => [...items, result.message]);
+      setMessages(items => items.some(item => item.id === result.message.id)
+        ? items
+        : [...items, result.message]);
       setDraft("");
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Message was not sent."); }
   }
