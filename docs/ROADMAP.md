@@ -22,7 +22,7 @@
 - [x] Authenticated channel event stream using SSE and PostgreSQL LISTEN/NOTIFY.
 - [ ] Durable event log and replayable cursor-based reconnect.
 - [ ] WebSocket gateway for typing, presence and bidirectional events.
-- [ ] Direct and group conversations.
+- [x] Direct and group conversation schema and authenticated APIs.\n- [ ] Conversation inbox and chat UI.\n- [ ] Conversation participant management and invitations.
 - [ ] Message edits, deletion, reactions and threads.
 - [ ] Read receipts and typing indicators.
 - [ ] Attachments, upload scanning and media processing.
