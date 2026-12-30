@@ -30,6 +30,7 @@ export async function GET(request: Request, context: Context) {
   }
 
   const encoder = new TextEncoder();
+  let controller: ReadableStreamDefaultController<Uint8Array>;
   let keepAlive: ReturnType<typeof setInterval> | undefined;
   let closed = false;
   const cleanup = () => {
@@ -57,7 +58,6 @@ export async function GET(request: Request, context: Context) {
     }
   };
 
-  let controller: ReadableStreamDefaultController<Uint8Array>;
   const stream = new ReadableStream<Uint8Array>({
     start(streamController) {
       controller = streamController;
