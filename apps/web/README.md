@@ -10,6 +10,7 @@ Next.js App Router application. Requires Node.js 20.9 or later and PostgreSQL 14
     psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/001_initial_schema.sql
     psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/002_channel_scoped_message_idempotency.sql
     psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/003_transactional_message_notifications.sql
+    psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/004_conversations.sql
     npm install
     npm run dev
 
@@ -23,7 +24,9 @@ Open http://localhost:3000.
 - Workspace/channel navigation and server-backed channel creation.
 - PostgreSQL-backed message reads and writes with client idempotency IDs.
 - Server-side membership checks and parameterized SQL.
-- Authenticated Server-Sent Events (SSE) for channel message delivery, fanned out through PostgreSQL `LISTEN/NOTIFY`.
+- Authenticated Server-Sent Events (SSE) for channel and private-conversation message delivery, fanned out through PostgreSQL `LISTEN/NOTIFY`.
+- Direct conversations with deterministic pair keys and group conversations with participant membership.
+- Private-message persistence, per-conversation idempotency and server-side participant authorization.
 - Same-origin mutation checks, baseline response security headers and request-security unit tests.
 
 ## API
@@ -33,7 +36,10 @@ Open http://localhost:3000.
 - `GET /api/workspaces`
 - `GET/POST /api/channels`
 - `GET/POST /api/channels/{channelId}/messages`
-- `GET /api/channels/{channelId}/events` — authenticated SSE stream; requires a persistent Node.js process and PostgreSQL connection.
+- `GET /api/channels/{channelId}/events` — authenticated channel SSE stream.
+- `GET/POST /api/conversations` — list conversations or create a direct/group conversation. Supply `userIds` containing 1–49 other participant UUIDs; `name` is optional for groups.
+- `GET/POST /api/conversations/{conversationId}/messages` — read or send private conversation messages.
+- `GET /api/conversations/{conversationId}/events` — authenticated conversation SSE stream.
 
 ## Commands
 
@@ -49,4 +55,4 @@ The SSE endpoint holds one connection from the dedicated `REALTIME_POOL_MAX` poo
 
 ## Remaining production work
 
-Distributed rate limiting, email verification, password recovery, MFA, session revocation, presence, direct/group conversations, media, invites, moderation, comprehensive integration tests, monitoring and operational runbooks remain outstanding. The application is a development foundation, not a production security certification. Add edge rate limits and abuse protection before exposing authentication endpoints publicly.
+Distributed rate limiting, email verification, password recovery, MFA, session revocation, presence, conversation UI, durable event replay, media, invites, moderation, comprehensive integration tests, monitoring and operational runbooks remain outstanding. The application is a development foundation, not a production security certification. Add edge rate limits and abuse protection before exposing authentication endpoints publicly.
