@@ -7,7 +7,9 @@ The web application now includes:
 - Password hashing with bcryptjs (cost factor 12) and a minimum 12-character password.
 - Signed JWT browser sessions in HttpOnly, SameSite=Lax cookies; Secure is enabled in production.
 - Account status is rechecked against PostgreSQL on authenticated requests.
-- Server-side workspace membership checks for channel and message access.\n- Server-side conversation membership checks for private-message reads, writes and realtime event delivery.\n- Deterministic direct-conversation keys and per-conversation message idempotency.
+- Server-side workspace membership checks for channel and message access.
+- Server-side conversation membership checks for private-message reads, writes and realtime event delivery.
+- Deterministic direct-conversation keys and per-conversation message idempotency.
 - Role checks for channel creation.
 - Same-origin / Fetch Metadata checks on state-changing browser routes.
 - Baseline response headers: MIME sniffing protection, clickjacking protection, referrer policy and scoped media permissions.
@@ -23,7 +25,8 @@ These controls are a foundation, not a production security certification.
 - Email verification, password recovery, MFA, session inventory and server-side session revocation are not implemented.
 - There is no independent security audit, penetration test or comprehensive automated authorization test suite yet.
 - Database TLS, backups, retention, monitoring and operational access controls must be configured by the deployment operator.
-- SSE supports channel and private-conversation message delivery; WebSocket features such as typing, presence and read receipts are not implemented.\n- Conversation APIs are available, but the inbox UI, participant removal/invites, blocking and group moderation controls are not implemented. Conversation creation currently accepts participant UUIDs; a privacy-aware user discovery flow is still required.
+- SSE supports channel and private-conversation message delivery; WebSocket features such as typing, presence and read receipts are not implemented.
+- Conversation APIs are available, but the inbox UI, participant removal/invites, blocking and group moderation controls are not implemented. Conversation creation currently accepts participant UUIDs; a privacy-aware user discovery flow is still required.
 - Media upload, voice/video, federation and third-party integrations are not implemented.
 - The current session is a signed bearer token; logout clears the browser cookie but does not revoke a copied token before expiry. Account status checks do not provide per-device session revocation.
 - Same-origin checks are defense-in-depth, not a substitute for authentication, authorization or rate limiting.
