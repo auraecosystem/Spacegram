@@ -8,6 +8,7 @@ Next.js App Router application. Requires Node.js 20.9 or later and PostgreSQL 14
     cp .env.example .env.local
     # Set DATABASE_URL and generate SESSION_SECRET (openssl rand -base64 48)
     psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/001_initial_schema.sql
+    psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/002_channel_scoped_message_idempotency.sql
     npm install
     npm run dev
 
@@ -43,7 +44,7 @@ Open http://localhost:3000.
 
 ## Deployment notes
 
-The SSE endpoint holds a PostgreSQL connection for each active subscriber. Deploy it on a persistent Node.js runtime that supports long-lived HTTP responses; do not assume serverless platforms will preserve the stream. Configure reverse proxies to disable response buffering and set appropriate idle timeouts. PostgreSQL `LISTEN/NOTIFY` is used as a lightweight signal, not as a durable event log; clients should refresh message history after reconnecting.
+The SSE endpoint holds one connection from the dedicated `REALTIME_POOL_MAX` pool for each active subscriber; API queries use the separate `DB_POOL_MAX` pool. Size both against PostgreSQL's total connection limit and reserve capacity for migrations and operations. Deploy on a persistent Node.js runtime that supports long-lived HTTP responses; do not assume serverless platforms will preserve the stream. Configure reverse proxies to disable response buffering and set appropriate idle timeouts. PostgreSQL `LISTEN/NOTIFY` is a lightweight signal, not a durable event log; clients refresh message history after reconnecting.
 
 ## Remaining production work
 
