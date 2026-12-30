@@ -1,2 +1,7 @@
 /td/
 /tdlib/
+/.vs/
+/bin/
+/obj/
+/project.lock.json
+/TdExample.csproj.user
