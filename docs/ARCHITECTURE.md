@@ -65,7 +65,11 @@ A future realtime gateway may use WebSockets for bidirectional events such as ty
 
 Persist before acknowledging success. Use idempotency keys to prevent duplicate sends during retries. Clients deduplicate by message ID.
 
-### Private conversation lifecycle\n\nDirect conversations are keyed by the sorted pair of participant UUIDs, so concurrent attempts to open the same one resolve to a single row. Group conversations have an explicit name and participant set. Every private-message read, write and event delivery checks membership server-side. Private messages have conversation-scoped idempotency keys and are notified through the same PostgreSQL event channel as workspace messages. The current API supports conversation creation/listing and message history/send; the frontend inbox, membership management, read receipts and durable replay remain future work.\n\n## 5. Data model outline
+### Private conversation lifecycle
+
+Direct conversations are keyed by the sorted pair of participant UUIDs, so concurrent attempts to open the same one resolve to a single row. Group conversations have an explicit name and participant set. Every private-message read, write and event delivery checks membership server-side. Private messages have conversation-scoped idempotency keys and are notified through the same PostgreSQL event channel as workspace messages. The current API supports conversation creation/listing and message history/send; the frontend inbox, membership management, read receipts and durable replay remain future work.
+
+## 5. Data model outline
 
 - `users`: stable account identity and profile metadata.
 - `devices`: user-owned device registrations and revocation state.
