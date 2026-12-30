@@ -1,6 +1,6 @@
 import type { PoolClient, Notification } from "pg";
 import { currentUser } from "@/lib/session";
-import { database } from "@/lib/db";
+import { database, realtimeDatabase } from "@/lib/db";
 import { errorResponse } from "@/lib/http";
 
 export const runtime = "nodejs";
@@ -14,6 +14,7 @@ export async function GET(request: Request, context: Context) {
 
   const { channelId } = await context.params;
   const pool = database();
+  const realtimePool = realtimeDatabase();
   try {
     const access = await pool.query(
       "SELECT 1 FROM channels c JOIN workspace_members wm ON wm.workspace_id=c.workspace_id WHERE c.id=$1 AND wm.user_id=$2 AND c.archived_at IS NULL",
@@ -26,7 +27,7 @@ export async function GET(request: Request, context: Context) {
 
   let listener: PoolClient | undefined;
   try {
-    listener = await pool.connect();
+    listener = await realtimePool.connect();
     await listener.query("LISTEN spacegram_messages");
   } catch {
     listener?.release();
@@ -45,8 +46,8 @@ export async function GET(request: Request, context: Context) {
       const payload = JSON.parse(notification.payload) as NotificationPayload;
       if (payload.channelId !== channelId || !payload.messageId) return;
       const result = await pool.query(
-        "SELECT m.id,m.body,m.created_at,m.author_id,m.client_message_id,u.display_name AS author_name FROM messages m JOIN users u ON u.id=m.author_id WHERE m.id=$1 AND m.channel_id=$2",
-        [payload.messageId, channelId]
+        "SELECT m.id,m.body,m.created_at,m.author_id,m.client_message_id,u.display_name AS author_name FROM messages m JOIN users u ON u.id=m.author_id JOIN workspace_members wm ON wm.workspace_id=m.workspace_id AND wm.user_id=$3 WHERE m.id=$1 AND m.channel_id=$2 AND u.status='active'",
+        [payload.messageId, channelId, user.id]
       );
       if (!result.rowCount || closed) return;
       controller?.enqueue(encoder.encode(`event: message\ndata: ${JSON.stringify(result.rows[0])}\n\n`));
