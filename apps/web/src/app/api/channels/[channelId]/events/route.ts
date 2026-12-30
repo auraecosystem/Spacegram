@@ -1,0 +1,85 @@
+import { currentUser } from "@/lib/session";
+import { database } from "@/lib/db";
+import { errorResponse } from "@/lib/http";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+type Context = { params: Promise<{ channelId: string }> };
+
+type NotificationPayload = { channelId?: string; messageId?: string };
+
+export async function GET(request: Request, context: Context) {
+  const user = await currentUser();
+  if (!user) return errorResponse("Authentication required.", 401);
+
+  const { channelId } = await context.params;
+  const pool = database();
+  const access = await pool.query(
+    "SELECT 1 FROM channels c JOIN workspace_members wm ON wm.workspace_id=c.workspace_id WHERE c.id=$1 AND wm.user_id=$2 AND c.archived_at IS NULL",
+    [channelId, user.id]
+  );
+  if (!access.rowCount) return errorResponse("Channel not found or access denied.", 404);
+
+  let client;
+  try {
+    client = await pool.connect();
+    await client.query("LISTEN spacegram_messages");
+  } catch {
+    client?.release();
+    return errorResponse("Realtime service is unavailable.", 503);
+  }
+
+  const encoder = new TextEncoder();
+  let keepAlive: ReturnType<typeof setInterval> | undefined;
+  let closed = false;
+  const cleanup = () => {
+    if (closed) return;
+    closed = true;
+    if (keepAlive) clearInterval(keepAlive);
+    client.removeListener("notification", onNotification);
+    request.signal.removeEventListener("abort", cleanup);
+    void client.query("UNLISTEN spacegram_messages").catch(() => undefined).finally(() => client.release());
+  };
+
+  const onNotification = async (notification: { payload?: string }) => {
+    if (!notification.payload || closed) return;
+    try {
+      const payload = JSON.parse(notification.payload) as NotificationPayload;
+      if (payload.channelId !== channelId || !payload.messageId) return;
+      const result = await pool.query(
+        "SELECT m.id,m.body,m.created_at,m.author_id,m.client_message_id,u.display_name AS author_name FROM messages m JOIN users u ON u.id=m.author_id WHERE m.id=$1 AND m.channel_id=$2",
+        [payload.messageId, channelId]
+      );
+      if (!result.rowCount || closed) return;
+      controller.enqueue(encoder.encode(`event: message\ndata: ${JSON.stringify(result.rows[0])}\n\n`));
+    } catch {
+      // Ignore malformed notifications and transient read failures; the stream remains open.
+    }
+  };
+
+  let controller: ReadableStreamDefaultController<Uint8Array>;
+  const stream = new ReadableStream<Uint8Array>({
+    start(streamController) {
+      controller = streamController;
+      client.on("notification", onNotification);
+      keepAlive = setInterval(() => {
+        if (!closed) {
+          try { controller.enqueue(encoder.encode(": keepalive\n\n")); }
+          catch { cleanup(); }
+        }
+      }, 25000);
+      request.signal.addEventListener("abort", cleanup);
+      controller.enqueue(encoder.encode("retry: 3000\nevent: ready\ndata: {}\n\n"));
+    },
+    cancel() { cleanup(); }
+  });
+
+  return new Response(stream, {
+    headers: {
+      "Content-Type": "text/event-stream; charset=utf-8",
+      "Cache-Control": "no-cache, no-transform",
+      Connection: "keep-alive",
+      "X-Accel-Buffering": "no"
+    }
+  });
+}
