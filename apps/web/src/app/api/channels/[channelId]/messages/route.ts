@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { currentUser } from "@/lib/session";
 import { database } from "@/lib/db";
+import { rejectCrossOriginMutation } from "@/lib/request-security";
 import { errorResponse } from "@/lib/http";
 export const runtime = "nodejs";
 type Context={params:Promise<{channelId:string}>};
@@ -19,6 +20,8 @@ export async function GET(request:Request,context:Context) {
   } catch {return errorResponse("Unable to load messages.",500);}
 }
 export async function POST(request:Request,context:Context) {
+  const originError = rejectCrossOriginMutation(request);
+  if (originError) return originError;
   const user=await currentUser();if(!user)return errorResponse("Authentication required.",401);
   let input:z.infer<typeof schema>;
   try{const parsed=schema.safeParse(await request.json());if(!parsed.success)return errorResponse("Message must contain 1–10,000 characters.");input=parsed.data;}
