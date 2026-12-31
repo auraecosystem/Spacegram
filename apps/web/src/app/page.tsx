@@ -1,7 +1,8 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
-import { Bookmark, Hash, LogOut, Plus, Search, Send, Sparkles, Users } from "lucide-react";
+import { Bookmark, Hash, LogOut, MessageCircle, Plus, Search, Send, Sparkles, Users } from "lucide-react";
+import DirectMessages from "@/components/DirectMessages";
 
 type User = { id: string; email: string; displayName: string };
 type Workspace = { id: string; name: string; slug: string; role: string };
@@ -37,6 +38,7 @@ export default function Home() {
   const [query, setQuery] = useState("");
   const [saved, setSaved] = useState<string[]>([]);
   const [showMembers, setShowMembers] = useState(false);
+  const [activeView, setActiveView] = useState<"channels" | "messages">("channels");
   const [loading, setLoading] = useState(false);
   const [realtimeStatus, setRealtimeStatus] = useState<"connecting" | "connected" | "reconnecting">("connecting");
 
@@ -149,6 +151,7 @@ export default function Home() {
       });
       setChannels(items => [...items, result.channel]);
       setChannelId(result.channel.id);
+      setActiveView("channels");
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Could not create channel."); }
   }
 
@@ -176,13 +179,15 @@ export default function Home() {
       <div className="brand"><span>✳</span><div><b>spacegram</b><small>YOUR SOCIAL UNIVERSE</small></div></div>
       <div className="workspace"><strong>{(workspaces[0]?.name ?? "S").slice(0,1).toUpperCase()}</strong><div><b>{workspaces[0]?.name ?? "Your space"}</b><small>{workspaces[0]?.role ?? "Workspace"}</small></div></div>
       <a className="room" href="/social">✦ Social feed</a>
+      <div className="section-title">WORKSPACE</div>
+      <div className="rooms"><button className={activeView === "channels" ? "room active" : "room"} onClick={() => setActiveView("channels")}><Hash size={16}/>Channels</button><button className={activeView === "messages" ? "room active" : "room"} onClick={() => setActiveView("messages")}><MessageCircle size={16}/>Direct messages</button></div>
       <div className="section-title">CHANNELS<button onClick={addChannel} aria-label="Create channel"><Plus size={16}/></button></div>
-      <div className="rooms">{filteredChannels.map(channel => <button key={channel.id} className={channelId===channel.id?"room active":"room"} onClick={()=>setChannelId(channel.id)}><Hash size={16}/>{channel.name}</button>)}</div>
+      <div className="rooms">{filteredChannels.map(channel => <button key={channel.id} className={channelId===channel.id?"room active":"room"} onClick={()=>{setActiveView("channels");setChannelId(channel.id);}}><Hash size={16}/>{channel.name}</button>)}</div>
       <div className="profile"><span>{user.displayName.split(" ").map(part=>part[0]).join("").slice(0,2).toUpperCase()}</span><div><b>{user.displayName}</b><small>{user.email}</small></div><button className="logout" onClick={logout} aria-label="Sign out"><LogOut size={16}/></button></div>
     </aside>
     <section className="main">
-      <header><div className="crumb">{workspaces[0]?.name ?? "Workspace"} <i>/</i> <b># {activeChannel?.name ?? "No channel"}</b></div><label className="search"><Search size={16}/><input aria-label="Filter channels" placeholder="Filter channels" value={query} onChange={event=>setQuery(event.target.value)}/></label><button className="icon" onClick={()=>setShowMembers(value=>!value)} aria-label="Toggle members"><Users size={18}/></button></header>
-      <div className="content"><section className="conversation">
+      <header><div className="crumb">{workspaces[0]?.name ?? "Workspace"} <i>/</i> {activeView === "messages" ? <b>Direct messages</b> : <b># {activeChannel?.name ?? "No channel"}</b>}</div><label className="search"><Search size={16}/><input aria-label="Filter channels" placeholder="Filter channels" value={query} onChange={event=>setQuery(event.target.value)}/></label><button className="icon" onClick={()=>setShowMembers(value=>!value)} aria-label="Toggle members"><Users size={18}/></button></header>
+      <div className="content">{activeView === "messages" ? <DirectMessages currentUserId={user.id} currentUserName={user.displayName} /> : <><section className="conversation">
         <div className="channel-head"><div><small>YOUR WORKSPACE</small><h1># {activeChannel?.name ?? "Choose a channel"}</h1><p>Ideas in motion. Build something extraordinary together.</p></div><button className="outline" onClick={()=>setShowMembers(value=>!value)}><Users size={16}/> Members</button></div>
         <div className="notice"><Sparkles size={16}/> Messages are stored in your Spacegram workspace.</div>
         {error && <div className="inline-error">{error}<button onClick={()=>setError("")}>Dismiss</button></div>}
@@ -191,6 +196,7 @@ export default function Home() {
         <div className="hint">Messages are saved to your workspace · Realtime: {realtimeStatus}</div>
       </section>
       {showMembers && <aside className="members"><b>WORKSPACE</b><div className="member"><span className="avatar">{user.displayName.split(" ").map(part=>part[0]).join("").slice(0,2).toUpperCase()}</span><div><b>{user.displayName}</b><small>You · {workspaces[0]?.role ?? "member"}</small></div></div><p>Member directory and live presence are coming with the community and realtime services.</p></aside>}
+      </>}
       </div>
       <footer><i/> Connected to Spacegram API <span>·</span> PostgreSQL-backed workspace</footer>
     </section>
