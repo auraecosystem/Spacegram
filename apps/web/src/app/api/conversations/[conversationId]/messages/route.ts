@@ -23,7 +23,7 @@ export async function GET(request: Request, context: Context) {
 
   try {
     const result = await database().query(
-      \`SELECT m.id,m.body,m.created_at,m.client_message_id,
+      `SELECT m.id,m.body,m.created_at,m.client_message_id,
               u.id AS author_id,u.display_name AS author_name
        FROM direct_messages m
        JOIN users u ON u.id=m.author_id
@@ -34,7 +34,7 @@ export async function GET(request: Request, context: Context) {
          AND u.status='active'
          AND ($3::timestamptz IS NULL OR m.created_at<$3)
        ORDER BY m.created_at DESC,m.id DESC
-       LIMIT $4\`,
+       LIMIT $4`,
       [conversationId, user.id, before, limit]
     );
     return NextResponse.json({ messages: result.rows.reverse() });
@@ -64,7 +64,7 @@ export async function POST(request: Request, context: Context) {
   try {
     await client.query("BEGIN");
     const result = await client.query(
-      \`INSERT INTO direct_messages (conversation_id,author_id,body,client_message_id)
+      `INSERT INTO direct_messages (conversation_id,author_id,body,client_message_id)
        SELECT c.id,$2,$3,$4
        FROM conversations c
        JOIN conversation_members cm
@@ -72,7 +72,7 @@ export async function POST(request: Request, context: Context) {
        WHERE c.id=$1
        ON CONFLICT (author_id,conversation_id,client_message_id)
        DO UPDATE SET client_message_id=EXCLUDED.client_message_id
-       RETURNING id,conversation_id,body,created_at,client_message_id\`,
+       RETURNING id,conversation_id,body,created_at,client_message_id`,
       [conversationId, user.id, input.body, input.clientMessageId ?? null]
     );
     if (!result.rowCount) {
