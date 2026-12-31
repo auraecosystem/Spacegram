@@ -1,3 +1,6 @@
+npm install
+cp .env.example .env.local
+npm run dev
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 \
   -f db/migrations/001_initial_schema.sql
 
