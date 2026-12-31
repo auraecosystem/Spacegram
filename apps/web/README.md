@@ -26,6 +26,7 @@ Open http://localhost:3000.
 - Server-side membership checks and parameterized SQL.
 - Authenticated Server-Sent Events (SSE) for channel and private-conversation message delivery, fanned out through PostgreSQL `LISTEN/NOTIFY`.
 - Direct conversations with deterministic pair keys and group conversations with participant membership.
+- Responsive direct-message interface with workspace-scoped member search, direct/group creation, message history and SSE updates.
 - Private-message persistence, per-conversation idempotency and server-side participant authorization.
 - Same-origin mutation checks, baseline response security headers and request-security unit tests.
 
@@ -34,12 +35,17 @@ Open http://localhost:3000.
 - `GET /api/health`
 - `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`
 - `GET /api/workspaces`
+- `GET /api/members?q={name}` — authenticated member search restricted to users who share a workspace with the requester.
 - `GET/POST /api/channels`
 - `GET/POST /api/channels/{channelId}/messages`
 - `GET /api/channels/{channelId}/events` — authenticated channel SSE stream.
 - `GET/POST /api/conversations` — list conversations or create a direct/group conversation. Supply `userIds` containing 1–49 other participant UUIDs; `name` is optional for groups.
 - `GET/POST /api/conversations/{conversationId}/messages` — read or send private conversation messages.
 - `GET /api/conversations/{conversationId}/events` — authenticated conversation SSE stream.
+
+## Direct messaging documentation
+
+See [`docs/DIRECT-MESSAGING.md`](../../docs/DIRECT-MESSAGING.md) for member discovery, conversation creation, message delivery, realtime reconnect behaviour and security boundaries.
 
 ## Commands
 
@@ -55,4 +61,4 @@ The SSE endpoint holds one connection from the dedicated `REALTIME_POOL_MAX` poo
 
 ## Remaining production work
 
-Distributed rate limiting, email verification, password recovery, MFA, session revocation, presence, conversation UI, durable event replay, media, invites, moderation, comprehensive integration tests, monitoring and operational runbooks remain outstanding. The application is a development foundation, not a production security certification. Add edge rate limits and abuse protection before exposing authentication endpoints publicly.
+Distributed rate limiting, email verification, password recovery, MFA, session revocation, presence, durable event replay, media, invites, moderation, comprehensive integration tests, monitoring and operational runbooks remain outstanding. The application is a development foundation, not a production security certification. Add edge rate limits and abuse protection before exposing authentication endpoints publicly.
