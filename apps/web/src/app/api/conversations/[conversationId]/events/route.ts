@@ -47,17 +47,17 @@ export async function GET(request: Request, context: Context) {
       const payload = JSON.parse(notification.payload) as NotificationPayload;
       if (payload.conversationId !== conversationId || !payload.messageId) return;
       const result = await pool.query(
-        \`SELECT m.id,m.conversation_id,m.body,m.created_at,m.client_message_id,
+        `SELECT m.id,m.conversation_id,m.body,m.created_at,m.client_message_id,
                 m.author_id,u.display_name AS author_name
          FROM direct_messages m
          JOIN users u ON u.id=m.author_id
          JOIN conversation_members cm
            ON cm.conversation_id=m.conversation_id AND cm.user_id=$3
-         WHERE m.id=$1 AND m.conversation_id=$2 AND u.status='active'\`,
+         WHERE m.id=$1 AND m.conversation_id=$2 AND u.status='active'`,
         [payload.messageId, conversationId, user.id]
       );
       if (!result.rowCount || closed) return;
-      controller?.enqueue(encoder.encode(\`event: message\ndata: \${JSON.stringify(result.rows[0])}\n\n\`));
+      controller?.enqueue(encoder.encode(`event: message\ndata: ${JSON.stringify(result.rows[0])}\n\n`));
     } catch {
       // Ignore malformed notifications and transient read failures.
     }
