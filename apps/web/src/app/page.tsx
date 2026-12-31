@@ -180,7 +180,7 @@ export default function Home() {
       <div className="section-title">WORKSPACE</div>
       <div className="rooms"><button className={activeView === "channels" ? "room active" : "room"} onClick={() => setActiveView("channels")}><Hash size={16}/>Channels</button><button className={activeView === "messages" ? "room active" : "room"} onClick={() => setActiveView("messages")}><MessageCircle size={16}/>Direct messages</button></div>
       <div className="section-title">CHANNELS<button onClick={addChannel} aria-label="Create channel"><Plus size={16}/></button></div>
-      <div className="rooms">{filteredChannels.map(channel => <button key={channel.id} className={channelId===channel.id?"room active":"room"} onClick={()=>setChannelId(channel.id)}><Hash size={16}/>{channel.name}</button>)}</div>
+      <div className="rooms">{filteredChannels.map(channel => <button key={channel.id} className={channelId===channel.id?"room active":"room"} onClick={()=>{setActiveView("channels");setChannelId(channel.id);}}><Hash size={16}/>{channel.name}</button>)}</div>
       <div className="profile"><span>{user.displayName.split(" ").map(part=>part[0]).join("").slice(0,2).toUpperCase()}</span><div><b>{user.displayName}</b><small>{user.email}</small></div><button className="logout" onClick={logout} aria-label="Sign out"><LogOut size={16}/></button></div>
     </aside>
     <section className="main">
