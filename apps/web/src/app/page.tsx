@@ -175,6 +175,7 @@ export default function Home() {
     <aside className="sidebar">
       <div className="brand"><span>✳</span><div><b>spacegram</b><small>YOUR SOCIAL UNIVERSE</small></div></div>
       <div className="workspace"><strong>{(workspaces[0]?.name ?? "S").slice(0,1).toUpperCase()}</strong><div><b>{workspaces[0]?.name ?? "Your space"}</b><small>{workspaces[0]?.role ?? "Workspace"}</small></div></div>
+      <a className="room" href="/social">✦ Social feed</a>
       <div className="section-title">CHANNELS<button onClick={addChannel} aria-label="Create channel"><Plus size={16}/></button></div>
       <div className="rooms">{filteredChannels.map(channel => <button key={channel.id} className={channelId===channel.id?"room active":"room"} onClick={()=>setChannelId(channel.id)}><Hash size={16}/>{channel.name}</button>)}</div>
       <div className="profile"><span>{user.displayName.split(" ").map(part=>part[0]).join("").slice(0,2).toUpperCase()}</span><div><b>{user.displayName}</b><small>{user.email}</small></div><button className="logout" onClick={logout} aria-label="Sign out"><LogOut size={16}/></button></div>
