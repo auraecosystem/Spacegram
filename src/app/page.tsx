@@ -65,6 +65,7 @@ export default function Home() {
             const I = Icon as typeof MessageCircle; const name = label as string;
             return <button key={name} className={activeNav === name ? "nav-item selected" : "nav-item"} onClick={() => {setActiveNav(name); if(name !== "Messages") toast(`${name} view is part of the next implementation milestone.`);}}><I size={17}/>{name}{name === "Activity" && <i className="nav-dot"/>}</button>;
           })}
+          <a className="nav-item" href="/social"><Home size={17}/>Social feed</a>
         </nav>
         <div className="side-label room-label">CHANNELS <button onClick={() => toast("Create-channel flow is planned.")}><Plus size={14}/></button></div>
         <div className="room-list">{filteredRooms.filter(r => r.kind === "channel").map(r => <button key={r.name} onClick={() => setActiveRoom(r.name)} className={`room-item ${activeRoom === r.name ? "room-active" : ""}`}><Hash size={16}/><span>{r.name}</span>{r.unread && <em>{r.unread}</em>}</button>)}</div>
