@@ -20,7 +20,7 @@ export async function GET() {
 
   try {
     const result = await database().query(
-      \`SELECT c.id,c.kind,c.name,c.created_at,c.updated_at,
+      `SELECT c.id,c.kind,c.name,c.created_at,c.updated_at,
               (SELECT json_agg(json_build_object(
                 'id',u.id,'display_name',u.display_name,'role',cm.role
               ) ORDER BY u.display_name)
@@ -40,7 +40,7 @@ export async function GET() {
          WHERE conversation_id=c.id AND deleted_at IS NULL
          ORDER BY created_at DESC,id DESC LIMIT 1
        ) latest ON true
-       ORDER BY COALESCE(latest.created_at,c.updated_at) DESC,c.id DESC\`,
+       ORDER BY COALESCE(latest.created_at,c.updated_at) DESC,c.id DESC`,
       [user.id]
     );
     return NextResponse.json({ conversations: result.rows });
@@ -119,14 +119,14 @@ export async function POST(request: Request) {
 
     await client.query("UPDATE conversations SET updated_at=now() WHERE id=$1", [conversationId]);
     const result = await client.query(
-      \`SELECT c.id,c.kind,c.name,c.created_at,c.updated_at,
+      `SELECT c.id,c.kind,c.name,c.created_at,c.updated_at,
               (SELECT json_agg(json_build_object(
                 'id',u.id,'display_name',u.display_name,'role',cm.role
               ) ORDER BY u.display_name)
                FROM conversation_members cm
                JOIN users u ON u.id=cm.user_id
                WHERE cm.conversation_id=c.id AND u.status='active') AS participants
-       FROM conversations c WHERE c.id=$1\`,
+       FROM conversations c WHERE c.id=$1`,
       [conversationId]
     );
     await client.query("COMMIT");
